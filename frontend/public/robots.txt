@@ -1,0 +1,3 @@
+# Private, per-user app: nothing here for search engines to index.
+User-agent: *
+Disallow: /

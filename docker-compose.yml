@@ -1,0 +1,73 @@
+# =============================================================================
+# DEVELOPMENT stack:  docker compose up --build
+#   db        -> PostgreSQL 18            localhost:5433
+#   backend   -> FastAPI w/ hot reload    http://localhost:8000/docs
+#   frontend  -> Next.js dev server       http://localhost:3000
+# Source folders are bind-mounted, so edits on your machine reload instantly.
+# Production uses docker-compose.prod.yml instead.
+# =============================================================================
+name: expense-tracker
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-expense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expense}
+      POSTGRES_DB: ${POSTGRES_DB:-expense_tracker}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      # Named volume: data survives `docker compose down` (but not `down -v`).
+      # Postgres 18 images keep data under /var/lib/postgresql/<major>/...
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: dev
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db        # service name = hostname on compose's network
+      POSTGRES_PORT: 5432      # container-to-container port, not the host one
+      # Windows -> Linux bind mounts don't deliver file-change events; poll instead.
+      WATCHFILES_FORCE_POLLING: "true"
+    # Apply pending migrations, then start the dev server.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      # Anonymous volume "shadows" .venv so the container keeps its own Linux
+      # venv instead of seeing your Windows one through the bind mount.
+      - /app/.venv
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      # Server-side: where Next.js forwards /api/* requests (see next.config.ts).
+      API_INTERNAL_URL: http://backend:8000
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

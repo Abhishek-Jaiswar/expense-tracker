@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/*
+  Design tokens. A personal ledger: cool paper, navy ink, ledger-green money.
+  Raw values live in CSS variables (so dark mode can swap them); `@theme`
+  exposes them to Tailwind as classes like `bg-paper`, `text-ink`, `border-rule`.
+*/
+:root {
+  --paper: #f3f6f5;
+  --surface: #ffffff;
+  --ink: #16233b;
+  --muted: #5d6c68;
+  --rule: #d6deda;
+  --money: #1e7a5a;
+  --money-soft: #e3f1ea;
+  --alert: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1626;
+    --surface: #16203a;
+    --ink: #e6ecf5;
+    --muted: #93a1b5;
+    --rule: #26324f;
+    --money: #4cc79a;
+    --money-soft: #173a33;
+    --alert: #f97066;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-money: var(--money);
+  --color-money-soft: var(--money-soft);
+  --color-alert: var(--alert);
+  --font-sans: var(--font-schibsted);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-schibsted), system-ui, sans-serif;
+}
+
+/* Every number that represents money lines up in columns. */
+.figures {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/*
+  Shared control styles. Tailwind v4 uses `@utility` (not `@layer components`)
+  for custom classes. Utilities can be combined with others in markup, and a
+  later utility like `px-2` still overrides the padding defined here.
+*/
+@utility field {
+  @apply w-full rounded-md border border-rule bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus-visible:border-money focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-money/40;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-money disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary {
+  @apply btn bg-ink text-paper hover:bg-ink/85;
+}
+@utility btn-quiet {
+  @apply btn text-ink hover:bg-ink/5;
+}
+@utility btn-danger {
+  @apply btn text-alert hover:bg-alert/10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

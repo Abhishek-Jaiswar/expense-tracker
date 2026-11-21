@@ -1,0 +1,15 @@
+# Files NOT sent to Docker during `docker build`. Smaller context = faster
+# builds, and secrets/host venvs never end up inside an image.
+.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore

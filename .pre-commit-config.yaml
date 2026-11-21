@@ -1,0 +1,45 @@
+# pre-commit runs these checks automatically on every `git commit`, only on
+# the files you changed. From the repo root, install the git hook once:
+#   uv run --project backend pre-commit install
+# Run against everything manually:
+#   uv run --project backend pre-commit run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: detect-private-key
+
+  # "local" hooks use the tool versions pinned in uv.lock / pnpm-lock.yaml,
+  # so pre-commit, CI and your editor all run exactly the same versions.
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format (backend)
+        entry: uv run --directory backend ruff format
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff check (backend)
+        entry: uv run --directory backend ruff check --fix
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: mypy
+        name: mypy (backend)
+        entry: uv run --directory backend mypy app tests
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: frontend-lint
+        name: eslint + tsc (frontend)
+        entry: pnpm --dir frontend run check
+        language: system
+        files: ^frontend/
+        pass_filenames: false
