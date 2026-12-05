@@ -4,7 +4,7 @@ The "app factory" pattern (create_app) builds a fresh app on demand, which
 keeps tests isolated and makes startup wiring explicit in one place.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -22,7 +22,7 @@ log = get_logger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """Code before `yield` runs at startup; after `yield`, at shutdown."""
     log.info("startup", environment=settings.environment)
     yield
